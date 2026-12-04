@@ -28,7 +28,7 @@ Follow every step in order. Never skip a step, and never call a tool that saves 
 - **One place at a time.** The dashboard auto-saves too. If the client has the onboarding open on the dashboard while you work here, the next save on either side can overwrite the other. Ask them to close the dashboard's onboarding page while you continue here.
 - **Only save what the client told you.** Never invent, guess or "fill in" a value, and never save a field the client didn't give or confirm. Empty fields are normal in a draft.
 - **The EIN is masked.** `get_current_onboarding` only shows the last 4 digits (e.g. `**-***6789`). Never send the masked value back, never guess the full number, and never show a full EIN in the chat. Only send `ein` when the client typed the full 9 digits, or confirmed the EIN on file or on their EIN letter (Step 1).
-- **Submitting needs two-factor authentication and the account owner.** Saving progress doesn't, but `submit_onboarding` requires a 6-digit code from the client's authenticator app, and only the account owner can submit. Team members can fill everything in and then ask the owner to submit.
+- **Submitting needs two-factor authentication and the account owner.** Saving progress doesn't, but `submit_onboarding` needs the client's approval with a code from their authenticator app on a Numix page (never in the chat), and only the account owner can submit. Team members can fill everything in and then ask the owner to submit.
 - **Files over 2 MB can't be uploaded from here.** The client attaches them on the dashboard's documents step (https://app.numix.app/dashboard/onboarding?step=documents); they then show up here too.
 - **Uploads may be blocked by the client's app.** Files are uploaded with a bash command to the host in the upload link's `url` (e.g. `numix-onboarding.s3.amazonaws.com`, or `numix-extract.s3.amazonaws.com` for the EIN letter in Step 1). If the command fails without an HTTP status (the host can't be reached or is blocked), the client's AI app may block network access to that host. Tell them the host and ask them to add it to the allowed domains in their app's settings, with steps for the app and version they use. Then generate a new link and try again.
 - **Interactive forms with a table fallback.** Where a step asks for several fields, display an interactive form if your client supports it; otherwise show a structured table in the chat and ask for the values.
@@ -265,10 +265,9 @@ Write "Not started yet" for a step with nothing saved. Then:
 ### 4.2 Send to Numix
 
 1. Ask the client for explicit confirmation that everything is correct and they want to send it to Numix. Do not proceed without it.
-2. Get a write session token, if you don't have one in this conversation yet:
+2. Check two-factor authentication:
    - If `totp_enabled` (from `get_user_info`) is false, the client can't send it from here yet: they need to turn on two-factor authentication first (https://app.numix.app/dashboard/me?active=security). Their progress is saved: they can come back after, or send it from the dashboard's review step (https://app.numix.app/dashboard/onboarding?step=review). End the process.
-   - Otherwise ask for the 6-digit code from their authenticator app, and call `validate_otp`. Never guess or reuse a code, and if a code is rejected, ask the client for a new one rather than retrying.
-3. Call `submit_onboarding` with the write token.
+3. Call `submit_onboarding`. If it returns `status: "approval_required"` and an `approval_url` instead of saving anything, show the client the link, ask them to open it and enter the code from their authenticator app on that Numix page, and wait until they say it's done. Then call the tool again with the same input. Approval lasts 15 minutes; if a later call asks again, repeat this. Never ask for the code in the chat.
    - **Only the account owner can send it.** If the tool says so, tell the client: their team member who owns the account needs to review and send it. Everything they filled in is saved, so the owner only has to send it. End the process.
    - On any other error, tell the client it couldn't be sent, and try once more. If it fails again, point them to the dashboard's review step or support (office@numix.co).
 
@@ -276,7 +275,7 @@ Write "Not started yet" for a step with nothing saved. Then:
 
 Once the onboarding is sent, create an integration for each bank, card, payroll provider and accounting software the client selected in Step 2, as the dashboard does. They then appear under Connections on the dashboard, ready for the client to connect. If the client selected nothing in Step 2, skip this.
 
-Build the list from the `connections` section, using these rules, then call `create_integrations` with `source: "onboarding"` and the same write token (at most 25 integrations per call):
+Build the list from the `connections` section, using these rules, then call `create_integrations` with `source: "onboarding"` (at most 25 integrations per call):
 
 | Selected | `type` | `key` | `name` | `description` |
 | --- | --- | --- | --- | --- |

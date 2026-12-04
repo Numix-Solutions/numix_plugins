@@ -27,7 +27,7 @@ The rules everything else follows from:
 ## Tools
 
 - `fetch_financial_health`: the Financial Health report. Cached; refreshed automatically when older than 24 hours. Pass `refresh=true` only when the client asks for the latest numbers: it takes several seconds.
-- `fetch_transactions`: the client's bank transactions for a date range (`start_date`, `end_date`), 100 per page (`page`). Used to explain why a month moved (Step 3).
+- `fetch_transactions`: the client's bank transactions for a date range (`start_date`, `end_date`), up to 100 per page (`limit`, `page`). Used to explain why a month moved (Step 3).
 - `list_integrations`: the client's connections (banks, accounting software), with `type` and `status`. Used when the report is missing or incomplete.
 - `get_user_info`: the signed-in user, if you need their name.
 
@@ -193,7 +193,7 @@ For "why did expenses jump in March?", "what drove the burn in September?" or "w
 
 ### 3.2 Load the transactions
 
-1. Call `fetch_transactions` with the first and last day of each month, `page_size` 100. The transactions are in `data`, each with `date`, `description`, `withdrawal` (money out), `deposit` (money in) and `category`.
+1. Call `fetch_transactions` with the first and last day of each month, `limit` 100. The transactions are in `data`, each with `date`, `description`, `withdrawal` (money out), `deposit` (money in) and `category`.
 2. A page with 100 transactions may have more after it: load the next `page` until one returns fewer than 100. Tell the client while it loads if it takes several pages.
 3. If a month has more than 2,000 transactions, stop and ask whether to continue or narrow it down (e.g. only payments over $1,000, with `term`, or one vendor).
 

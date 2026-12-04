@@ -4,6 +4,8 @@ The Numix plugin for AI assistants: one package that works in **Claude** (Claude
 
 What the plugin does for clients is described in [plugins/numix/README.md](plugins/numix/README.md).
 
+> **Not professional tax advice.** R&D credit amounts, expense classifications and pre-filled forms are estimates and drafts based on your own data. They are not professional tax advice. Have a qualified tax professional review them before you file.
+
 ## Layout
 
 ```text
@@ -90,7 +92,7 @@ A skill is a `SKILL.md` that the assistant follows to run a workflow with the Nu
 - **Steps in strict order**, with gates: the assistant doesn't save or submit before the client has given or confirmed the information.
 - **Tools by their exact names** in backticks, e.g. `get_current_onboarding`. The contract between a skill and the MCP server is only this text: when a tool is renamed or changes behaviour, search the skills for it.
 - **Resumable**: read the saved state first (e.g. `get_current_onboarding`) and continue where the client left off.
-- **Writes need two-factor authentication**: check `totp_enabled` from `get_user_info` early, and get a write token with `validate_otp` before the tool that needs it. Draft saves (onboarding) don't need one.
+- **Writes need two-factor authentication**: check `totp_enabled` from `get_user_info` early, and when a write tool returns `approval_required`, show the client its `approval_url` (they enter the code on a Numix page, never in the chat) and call the tool again once they're done. Draft saves (onboarding) don't need one.
 - **Uploads** use a presigned link from the MCP server and a `curl` command, 2 MB at most; larger files go through the Numix web apps. If the client's app blocks the upload host, the skill asks them to allow it.
 - **Provider-neutral wording**: write "the assistant" or "you", never "Claude" or "ChatGPT", and nothing that only one platform supports. OpenAI's review asks for this.
 - **Mirror the web apps**: the onboarding skill follows the dashboard (`numix_client`, `/dashboard/onboarding`), the R&D credit skill follows the dashboard's R&D credit pages (`/dashboard/tax/credits`), and the claim skill follows the claims app (`reimbursement`). When those change, update the skill.

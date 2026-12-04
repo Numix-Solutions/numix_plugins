@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "numix",
   "displayName": "Numix",
-  "version": "0.1.6",
-  "description": "Work with your Numix financial data: transactions, reports, R&D tax credits, expense claims, tasks and onboarding",
+  "version": "0.1.7",
+  "description": "Work with your Numix financial data: transactions, reports, R&D tax credits, expense claims, tasks and onboarding. R&D credit results are estimates, not professional tax advice.",
   "author": {
     "name": "Numix",
     "url": "https://www.numix.co"

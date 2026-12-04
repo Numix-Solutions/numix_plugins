@@ -39,7 +39,7 @@ Some banks have their own connector that the client may have turned on in the sa
 
 1. Silently call `get_user_info`, and `fetch_open_questions` for this year and last year.
 2. Answering needs two-factor authentication. If `totp_enabled` is false, tell the client they can look through the questions here, but to answer they need to turn on two-factor authentication first (https://app.numix.app/dashboard/me?active=security), or use the dashboard instead.
-3. Before the first answer, ask for the 6-digit code from their authenticator app and call `validate_otp` to get a write token. Reuse it for the rest of the conversation. Never show the token, and never write it to a file. If a call fails because the token expired, ask for a new code.
+3. Answers are saved only once the client approves: the first `answer_transaction_question` in a conversation returns `status: "approval_required"` and an `approval_url` instead of saving anything: show the client the link, ask them to open it and enter the code from their authenticator app on that Numix page, and wait until they say it's done. Then call the tool again with the same input. Approval lasts 15 minutes; if a later call asks again, repeat this. Never ask for the code in the chat.
 4. Show what's waiting: the number of questions waiting on the client, and in which months (e.g. "5 questions from Numix: September 2026 (3), August 2026 (2)"). If none are waiting, tell the client there's nothing to answer right now.
 
 ## Step 1. Choose the month and load it
