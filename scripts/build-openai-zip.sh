@@ -5,6 +5,9 @@
 #   - mcp.json with the remote MCP server and its sign-in settings (OAuth, dynamic client
 #     registration). The repository's mcp.json has no sign-in settings because Codex
 #     rejects them ("unknown field `extensions`"); the portal reads them
+#   - assets/icon.png and assets/logo.png, which plugin.json points to: the icon comes from
+#     .claude-plugin/icon.png (where the Claude directory wants it), the logo from openai/assets/
+#     (kept out of the plugin folder because Claude doesn't use it)
 #   - no .claude-plugin/ or .mcp.json: those are for Claude
 #
 # Usage: scripts/build-openai-zip.sh [output directory]   (default: dist/)
@@ -16,9 +19,12 @@ VERSION=$(git -C "$ROOT" show HEAD:plugins/numix/plugin.json | python3 -c 'impor
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-git -C "$ROOT" archive HEAD plugins/numix LICENSE | tar -x -C "$WORK"
+git -C "$ROOT" archive HEAD plugins/numix LICENSE openai/assets | tar -x -C "$WORK"
 PLUGIN="$WORK/plugins/numix"
 mv "$WORK/LICENSE" "$PLUGIN/LICENSE"
+mkdir -p "$PLUGIN/assets"
+mv "$PLUGIN/.claude-plugin/icon.png" "$PLUGIN/assets/icon.png"
+mv "$WORK/openai/assets/logo.png" "$PLUGIN/assets/logo.png"
 rm -rf "$PLUGIN/.claude-plugin" "$PLUGIN/.mcp.json"
 
 cat > "$PLUGIN/mcp.json" <<'EOF'
