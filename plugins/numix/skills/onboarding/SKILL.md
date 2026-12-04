@@ -40,7 +40,9 @@ Follow every step in order. Never skip a step, and never call a tool that saves 
 2. Welcome the client by name and company. Explain in a few sentences what onboarding covers (the four steps above), that progress is saved as they go, and that nothing is sent to Numix until they review and submit it at the end.
 3. Check where they are, using the `get_current_onboarding` result:
    - **`found: false`**: they haven't started. Go to Step 1.
-   - **`remaining_steps` is empty**: the onboarding was already submitted. Tell the client, offer a short summary of what was sent, and end the process unless they explicitly want to change and resubmit something.
+   - **`remaining_steps` is empty**: the onboarding was already submitted. Tell the client, then check the connections it should have set up, as in 4.3 (steps 1 to 3): call `list_integrations` and compare it with what the `connections` section expects.
+     - **Some are missing** (e.g. setting them up failed or was interrupted last time): list them and offer to set them up now. If the client agrees, continue with 4.3, step 4.
+     - **All are there**, or the client selected nothing: show where each connection stands (as in 4.4), offer a short summary of what was sent, and end the process unless they explicitly want to change and resubmit something.
    - **Otherwise**: show a short checklist of the four steps, marking the ones in `completed` as done, and continue with the first step in `remaining_steps`. If the client wants to revisit a completed step, do that first.
 4. Check `totp_enabled` in the `get_user_info` response. If it's not enabled, tell the client now (so it isn't a surprise at the end) that they can fill everything in, but need to turn on two-factor authentication before submitting: https://app.numix.app/dashboard/me?active=security.
 5. Remind them to close the onboarding page on the dashboard while you work here.
@@ -271,30 +273,44 @@ Write "Not started yet" for a step with nothing saved. Then:
 
 ### 4.3 Set up the connections
 
-Once the onboarding is sent, create an integration for each bank, card, payroll provider and accounting software the client selected in Step 2, as the dashboard does. They then appear under Connections on the dashboard, ready for the client to connect. If the client selected nothing in Step 2, skip this.
+Once the onboarding is sent, create an integration for each bank, card, payroll provider and accounting software the client selected in Step 2, as the dashboard does. They then appear under Connections on the dashboard, ready for the client to connect. This step can be resumed: if it's interrupted or fails, the next session picks it up from Step 0.
 
-Build the list from the `connections` section, using these rules, then call `create_integrations` with `source: "onboarding"` (at most 25 integrations per call):
+1. **Build the expected list** from the `connections` section of `get_current_onboarding`, with these rules. If the client selected nothing in Step 2, there's nothing to set up: go to 4.4.
 
 | Selected | `type` | `key` | `name` | `description` |
 | --- | --- | --- | --- | --- |
 | Bank synced through Plaid: `chase`, `wells_fargo`, `us_bank`, `mercury`, `bank_of_america` | `plaid` | the bank's key | the bank's name from the Step 2 table | "Connect your <name> accounts through Plaid." |
-| Any other bank in the list | `manual_bank` | the bank's key | the bank's name | "Invite onboarding@numix.co to <name> as a view-only user, or upload your statements." |
+| Any other bank in the list | `manual_bank` | the bank's key | the bank's name | "Invite office@numix.co to <name> as a view-only user, or upload your statements." |
 | Each name in `other_banks` | `manual_bank` | the name in lowercase, with every run of other characters replaced by `_`, and no `_` at either end (e.g. "First Republic" → `first_republic`) | the name as typed | Same as above |
-| Payroll Gusto or Deel (only if `payroll.runs` is `provider`) | `gusto` or `deel` | `gusto` or `deel` | Gusto or Deel | "Connect <name> from Settings › Connections." |
-| Any other payroll provider | `manual_payroll` | the provider's key, or for `other` the provider's name as a key (as above) | the provider's name, or `other_provider` | "Invite onboarding@numix.co to <name> with read-only access to your payroll reports." |
+| Any payroll provider, Gusto and Deel included (only if `payroll.runs` is `provider`) | `manual_payroll` | the provider's key, or for `other` the provider's name as a key (as above) | the provider's name, or `other_provider` | "Invite office@numix.co to <name> with read-only access to your payroll reports." |
 | QuickBooks (only if `accounting.books` is `software`) | `qbo` | `quickbooks` | QuickBooks | "Connect QuickBooks from Settings › Connections." |
-| Any other accounting software | `manual_accounting` | the software's key, or for `other` the software's name as a key (as above) | the software's name, or `other_provider` | "Invite onboarding@numix.co to <name> with read-only access to your books." |
+| Any other accounting software | `manual_accounting` | the software's key, or for `other` the software's name as a key (as above) | the software's name, or `other_provider` | "Invite office@numix.co to <name> with read-only access to your books." |
 
-Leave out the `other` key itself, and any `other` provider or software without a name. Each type and key appears once.
+   Leave out the `other` key itself, and any `other` provider or software without a name. Each type and key appears once.
 
-The onboarding is already sent at this point, whatever happens here. If `create_integrations` fails, try once more; if it fails again, tell the client the onboarding was sent but their connections couldn't be set up, and they can add them from Connections on the dashboard (https://app.numix.app/dashboard/settings/connections).
+2. **Check what already exists**: call `list_integrations`. An expected integration exists if one has the same `type` and `key`.
+3. **The ones to create** are the expected ones that don't exist yet. If there are none, go to step 6.
+4. **Confirm with the client**: show every integration to create (name · how it connects, from its description), and any that already exist, marked as such. Ask whether to create them. Create only after a yes; if the client wants to leave some out, leave those out.
+5. **Create them**: call `create_integrations` with `source: "onboarding"` and the confirmed list, at most 25 per call. It may first return an `approval_url`, as in 4.2: handle it the same way. If a call fails, try once more.
+6. **Verify**: call `list_integrations` again, and check every expected integration the client didn't leave out is there (same `type` and `key`). Never report the setup as done from the create call alone.
+   - **All there**: go to 4.4.
+   - **Some missing**: tell the client which ones (by name), that the onboarding itself was sent, and that they can add the missing ones from Connections on the dashboard (https://app.numix.app/dashboard/settings/connections), or ask you again later: the next session finds them missing and offers to finish (Step 0).
+
+The onboarding is already sent at this point, whatever happens here: never submit it again to retry this step.
 
 ### 4.4 What's next
 
-Tell the client:
+Only after step 6 of 4.3 (or if there was nothing to set up), tell the client:
 
 - Numix has received their information. The team will review everything and reach out if they need anything else.
-- The next step is to connect their tools, so Numix can start working: on the dashboard under Connections (https://app.numix.app/dashboard/settings/connections), as listed by the integrations just created. For manual ones, they invite onboarding@numix.co with read-only access, as each one describes.
+- **Their connections**, from the last `list_integrations`, each by name with its state:
+  - **Connected** (`connected` is true) or **Access confirmed** (`access_confirmed` is true): done, nothing to do.
+  - **To do**: neither is true. Give the client where to do it, and never write the steps for another company's product yourself:
+    - **Manual ones** (`manual_bank`, `manual_payroll`, `manual_accounting`): the integration's `link`. It opens Numix's "Give access" dialog for that bank or provider, with Numix's own steps, the email to invite and a **Confirm access** button. The client presses it once they've sent the invite.
+    - **Direct ones** (Plaid, QuickBooks): Connections on the dashboard (https://app.numix.app/dashboard/settings/connections).
+  - If any are missing (4.3, step 6), list them separately as not set up yet.
+
+  If the client comes back saying they've done some, call `list_integrations` again and show the new states. Only `connected` or `access_confirmed` from the tool counts as done: if one still shows neither, tell them it isn't confirmed yet and give its link again.
 - Numix also created tasks for connecting each one. Offer to show them with `fetch_tasks`.
 
 This ends the onboarding.
