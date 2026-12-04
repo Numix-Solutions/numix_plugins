@@ -16,7 +16,12 @@ user-invocable: true
 
 This skill estimates the client's R&D tax credit for one tax year. It collects every amount the calculation needs, checks each one with the client, and only then calculates the federal credit (IRS Form 6765) and the California credit (Form 3523), and generates both forms pre-filled for review.
 
-Follow every step in order. Never skip a step. Never call `calculate_credit`, generate a form or submit until every amount is collected and confirmed by the client.
+Follow every step in order. Never skip a step. Never call `calculate_credit`, generate a form or submit until every amount is collected and confirmed by the client. Two exceptions, for `calculate_credit` only, and only when the client explicitly asks:
+
+- **A provisional estimate** while a prior year's amount isn't known (Step 7.5): the unknown year counts as $0 for that one calculation, nothing is saved, and the result is labelled provisional.
+- **A what-if credit** with amounts the client changes (see "Only what the client gives you" below): nothing is saved, and the result is labelled an assumption.
+
+Neither one opens the forms or the submission: those always need every amount saved and confirmed.
 
 ## Important considerations
 
