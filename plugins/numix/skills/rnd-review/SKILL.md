@@ -97,55 +97,75 @@ Repeat until nothing is left to review in the month, or the client stops.
 ### 3.1 Build the group
 
 1. **Pick the anchor**: the first expense loaded in Step 2 that you haven't saved or skipped yet, unless the client names a vendor or an expense. It's the one the client decides on.
-2. **Find the similar expenses** across the year: call `fetch_similar_expenses` with the anchor's `id` and the tax `year`. The group is the anchor plus the results, in two parts:
-   - **This month**: results dated in this month that are among the expenses loaded in Step 2 (still to review).
-   - **Other months**: results dated in another month, each with its current status (`user_defined_r_d`).
+2. **Find the similar expenses** across the year: call `fetch_similar_expenses` with the anchor's `id` and the tax `year`. Sort the results into three parts:
+   - **This month, to review**: results dated in this month that are among the expenses loaded in Step 2.
+   - **Other months, no status yet**: results dated in another month whose `user_defined_r_d` is empty.
+   - **Already have a status**: results from other months whose `user_defined_r_d` isn't empty. Changing these overwrites an earlier decision.
 
-   Results dated in this month that aren't among the loaded expenses are already reviewed: leave them out. If `total_count` is larger than the number of results, there are more similar expenses than one search returns: the rest come up as their own groups.
+   Results dated in this month that aren't among the loaded expenses are already reviewed: leave them out. If `total_count` is larger than the number of results, say so: the rest aren't in this group and come up later as their own groups.
 
 ### 3.2 Show the group and ask
 
+Number every expense in the group and show **all** of them: never a shortened list. Only the expenses shown, by their numbers, can be saved.
+
 > **UBER *TRIP**, Mar 28 · $142.30
 > Numix suggests *Not Eligible*: "Ground transportation; travel isn't a qualified research expense."
-> You chose *Not Eligible* for a similar expense in February.
 >
-> Similar, this month:
+> Similar, this month (to review):
 > 1. Mar 14 · Uber Eats · $86.20 (match score 0.84)
 > 2. Mar 02 · UBER RIDES · $12.40
-> …
 >
-> Similar, other months of 2025:
-> 3. Feb 11 · UBER RIDES · $18.10 · *Not Eligible*
-> 4. Jan 05 · UBER *TRIP · $9.80 · no status yet
-> …
+> Similar, other months, no status yet:
+> 3. Jan 05 · UBER *TRIP · $9.80
+> 4. Jan 19 · UBER *TRIP · $22.10
+>
+> Similar, already have a status (not changed unless you say so):
+> 5. Feb 11 · UBER RIDES · $18.10 · *Not Eligible*
 >
 > Which status? **R&D Qualified Expense**, **Equipment**, **Not Eligible** or **Unknown**
-> Then reply **all**, **this month only**, **all except 1, 3**, or **only this one**.
+> Then say which expenses get it: **all** (the anchor and 1–4), **this month only** (the anchor, 1–2), **only this one**, or numbers (e.g. **all except 1**). Expenses that already have a status (5) are only changed if you name them.
 
 - **The anchor**: date, description and amount, as returned.
 - **Numix's suggestion**: the anchor's own `r_d_reasoning`, quoted as returned, with the status its `r_d_eligible` stands for (*R&D Qualified Expense* when true, *Not Eligible* when false), or "Not classified yet" if `r_d_reasoning` is empty.
 - **Earlier decisions**: only ones the client made in this conversation, for an expense in this group.
-- **The similar expenses**: date, description, amount and (for other months) current status, as returned. List up to 15 per part; if there are more, list 15 and offer "show more".
-- **Mark what to look at twice**, from the data only:
-  - a similarity `score` under 0.9: show the score as returned, e.g. "(match score 0.84)". Don't say what it means about the expense
-  - a refund (`deposit` instead of `withdrawal`): "(refund)"
+- **Each expense**: date, description, amount and, in the last part, its current status, as returned. Mark from the data only: a `score` under 0.9 with the score (e.g. "(match score 0.84)"), and a refund (`deposit` instead of `withdrawal`) with "(refund)".
+- **What "all" means**: the anchor and every numbered expense with no status yet, nothing else. Say it with the numbers, as above. "All" never includes expenses that already have a status.
+- If the group is long, show it in pages of 25, numbered across the pages, and don't ask for the decision until the client has been shown every page.
 
 The client can also:
-- **Split the group**: "Uber Eats is Not Eligible, the rest Unknown". Save each part with its own status.
+- **Split the group**: "1 is Not Eligible, the rest Unknown". Save each part with its own status.
 - **Ask about one expense**: show its details and Numix's full `r_d_reasoning`, as returned, then come back to the group.
 - **Skip**: the anchor stays to review, and the next expense comes up.
 
 Never pick the status for them, even when Numix's suggestion and the earlier decisions agree: suggest it, and wait for their answer.
 
-### 3.3 Save and move on
+### 3.3 Confirm the exact set
 
-1. **Save** the status for every expense the client accepted (see "Saving decisions"). Expenses they excluded stay to review, and come up again later.
-2. **Show the progress from the tool**: call `fetch_expenses` with `year`, `month`, `reviewed: false` and `limit: 1`, and show its counts as returned:
+Before saving, show exactly what will change and wait for a yes:
 
-   > ✓ Saved: UBER *TRIP and the similar expenses chosen → Not Eligible
+> Saving **Not Eligible** for 5 expenses:
+> - Mar 28 · UBER *TRIP · $142.30
+> - Mar 14 · Uber Eats · $86.20
+> - Mar 02 · UBER RIDES · $12.40
+> - Jan 05 · UBER *TRIP · $9.80
+> - Jan 19 · UBER *TRIP · $22.10
+>
+> Save these? (yes / change)
+
+- List every expense that will be saved: no "and 12 more".
+- **Overwrites need their own yes.** If the client named expenses that already have a status, list them separately with their current and new status (e.g. "Feb 11 · UBER RIDES · $18.10: *Not Eligible* → *Unknown*"), and ask about them on their own. Save them only after an explicit yes for those expenses; otherwise leave them out.
+- If the client changes the set, show it again before saving.
+
+### 3.4 Save, check and move on
+
+1. **Save** the confirmed set (see "Saving decisions"). Expenses the client left out stay as they are.
+2. **Check that it went through** (see "Saving decisions", step 4). Any expense whose status didn't change goes on the **not applied** list: tell the client right away, by date, description and amount.
+3. **Show the progress from the tool**: call `fetch_expenses` with `year`, `month`, `reviewed: false` and `limit: 1`, and show its counts as returned:
+
+   > ✓ Saved: UBER *TRIP and 4 similar expenses → Not Eligible
    > March 2025: 29 of 221 reviewed · 192 to review
 
-3. **Go to the next expense** loaded in Step 2 that isn't saved yet. Expenses saved as part of an earlier group are done: skip them.
+4. **Go to the next expense** loaded in Step 2 that isn't saved yet. Expenses saved as part of an earlier group are done: skip them.
 
 Saves in other months count there too: when the client gets to those months, less is left to review. When the month's `total_count` is 0, offer the next month that has expenses to review (Step 1). The client can say "stop" at any time: everything saved so far is in Numix, and next time Step 1 shows where they left off.
 
@@ -154,15 +174,16 @@ Saves in other months count there too: when the client gets to those months, les
 When the year has nothing left to review, or the client stops:
 
 1. **Show Step 1's table again**, with fresh counts from the tool.
-2. **The expenses marked Unknown in this conversation**: list them (date · description · amount). The client can come back to them later, here or on the dashboard.
-3. **The updated R&D credit inputs**: call `fetch_total` for the year and show its supplies (`total`), wages and contractors, as returned. Numix applies status changes with a short delay, so if you saved in the last minute, wait a few seconds before calling it. Say that wages and contractors aren't part of this review: they're reviewed separately. For the estimated credit, offer the calculate-rd-credit skill.
+2. **Not applied**: if any status change in this conversation didn't go through, list those expenses again (date · description · amount · the status the client chose). Say they no longer show as "to review" here, because the request left a comment on them, and offer to save them again now or to check them on the dashboard (https://app.numix.app/dashboard/tax/credits).
+3. **The expenses marked Unknown in this conversation**: list them (date · description · amount). The client can come back to them later, here or on the dashboard.
+4. **The updated R&D credit inputs**: call `fetch_total` for the year and show its supplies (`total`), wages and contractors, as returned. Numix applies status changes with a short delay, so if you saved in the last minute, wait a few seconds before calling it. Say that wages and contractors aren't part of this review: they're reviewed separately. For the estimated credit, offer the calculate-rd-credit skill.
 
 ## When the client changes a decision
 
 The newest decision wins; the comment history keeps the earlier ones.
 
-1. Save the new status for those expenses with `add_comment`.
-2. Offer to find the similar ones again: call `fetch_similar_expenses` for one of them, show the results with their current statuses (Step 3.2), and change only those the client chooses.
+1. It's an overwrite: show those expenses with their current and new status, and save only after the client's explicit yes (Step 3.3). Then check it went through (Step 3.4).
+2. Offer to find the similar ones again: call `fetch_similar_expenses` for one of them, show every result with its current status (Step 3.2), and change only the ones the client names, after confirming the exact set (Step 3.3).
 
 ## Saving decisions
 
@@ -179,8 +200,8 @@ The newest decision wins; the comment history keeps the earlier ones.
    )
    ```
 
-3. If a call fails, retry it once. If it fails again, tell the client which expenses weren't saved (the count and vendor, e.g. "38 Uber expenses couldn't be saved") and keep them to review.
-4. Check that the changes went through. Numix applies them a few seconds later, so don't check right after saving. Before saving the next group, call `fetch_comments` for 3 expenses of the previous group and look for Numix's confirmation (`The status has been changed to <status>`).
-   - If one is missing, check it once more before the following group.
-   - If it's still missing, tell the client the change wasn't applied for that group (vendor and count), and to check those expenses on the dashboard. They now have a comment, so they no longer show as "to review" here.
+3. If a call fails, retry it once. If it fails again, list the expenses that weren't saved (date · description · amount), then check them as in step 4: any that still show no status stay to review, and any that show a different status go on the **not applied** list.
+4. Check that the changes went through, for every expense saved, not a sample. Numix applies them a few seconds later, so wait a few seconds after saving. Then, for each month the saved expenses are in, call `fetch_expenses` with `year` and `month` (no `reviewed` filter, every page) and compare each saved expense's `user_defined_r_d` with the status saved.
+   - If one doesn't match yet, check once more a few seconds later.
+   - If it still doesn't match, put it on the **not applied** list and tell the client. Saving left a comment on it, so it no longer shows as "to review": keep it on the list until it's fixed, show the list again at the end (Step 4), and offer to save it again.
 5. If saving keeps failing, stop and tell the client. Don't continue the review without saving: they would lose that work. They can also continue on the dashboard.
