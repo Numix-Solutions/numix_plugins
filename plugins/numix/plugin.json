@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "numix",
-  "version": "0.1.6",
-  "description": "Work with your Numix financial data: transactions, reports, R&D tax credits, expense claims, tasks and onboarding",
+  "version": "0.1.7",
+  "description": "Work with your Numix financial data: transactions, reports, R&D tax credits, expense claims, tasks and onboarding. R&D credit results are estimates, not professional tax advice.",
   "author": {
     "name": "Numix",
     "url": "https://www.numix.co"
@@ -23,7 +23,7 @@
       "interface": {
         "displayName": "Numix",
         "shortDescription": "Finances and R&D tax credits",
-        "longDescription": "Connect to your Numix account to review transactions, check cash, burn and runway, calculate R&D tax credits, submit expense claims, and complete your onboarding and tasks.",
+        "longDescription": "Connect to your Numix account to review transactions, check cash, burn and runway, calculate R&D tax credits, submit expense claims, and complete your onboarding and tasks. R&D credit amounts and forms are estimates and drafts based on your data, not professional tax advice.",
         "developerName": "Numix",
         "category": "Finance",
         "capabilities": [
@@ -62,13 +62,13 @@
               "description": "Review R&D expenses in groups of similar expenses",
               "prompt": "Help me review my 2025 expenses for the R&D tax credit.",
               "tools_triggered": "get_user_info, fetch_expenses, fetch_similar_expenses",
-              "expected_behavior": "Load the 2025 expenses, summarise how many are confirmed and how many are left to review with their amounts, list the biggest groups of similar expenses (e.g. one vendor) with Numix's suggested status, then show the first group and ask which R&D status applies. No status is saved without the user's choice and a 6-digit authenticator code."
+              "expected_behavior": "Show how many 2025 expenses are reviewed and how many are left, month by month, without loading a whole year of expenses; then load one month's expenses to review, list its biggest groups of similar expenses (e.g. one vendor) with Numix's suggested status, show the first group and ask which R&D status applies. No status is saved without the user's choice and the user's approval on the Numix page."
             },
             {
               "description": "Estimate the R&D tax credit",
               "prompt": "Estimate my R&D tax credit for 2025.",
               "tools_triggered": "fetch_total, fetch_prior_qre, fetch_prior_gross_receipts, calculate_credit",
-              "expected_behavior": "Show the 2025 qualified research expenses (supplies, wages, contractors) and the prior years' research expenses and gross receipts, ask the user to confirm them, then report the estimated federal and California R&D credits. Nothing is submitted to Numix."
+              "expected_behavior": "Show the 2025 qualified research expenses (supplies, wages, contractors) and the prior years' research expenses and gross receipts, ask the user to confirm them, then report the estimated federal and California R&D credits, stating that they are estimates, not professional tax advice. Nothing is submitted to Numix."
             },
             {
               "description": "List open tasks on Numix",
