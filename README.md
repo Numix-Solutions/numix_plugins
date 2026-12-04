@@ -14,6 +14,7 @@ What the plugin does for clients is described in [plugins/numix/README.md](plugi
 LICENSE                          MIT
 plugins/numix/
 ├── .claude-plugin/plugin.json   Claude manifest
+├── .claude-plugin/icon.png      Icon (Claude reads it here; the OpenAI build copies it to assets/icon.png)
 ├── plugin.json                  OpenAI manifest (portable format, settings under extensions.com.openai)
 ├── .mcp.json                    MCP server for Claude
 ├── mcp.json                     MCP server for OpenAI (OAuth with dynamic client registration)
@@ -24,8 +25,10 @@ plugins/numix/
 │   ├── review-transactions/SKILL.md
 │   ├── rnd-review/SKILL.md
 │   └── financial-overview/SKILL.md
-├── assets/                      Icon and logo
 └── README.md                    Client-facing description
+
+openai/assets/logo.png           OpenAI logo, kept outside the plugin folder (Claude doesn't use it);
+                                 the OpenAI build copies it to assets/logo.png
 ```
 
 Each platform reads only its own files, so they live side by side:
