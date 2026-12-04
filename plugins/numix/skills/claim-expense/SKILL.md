@@ -19,7 +19,7 @@ Follow every step in order. Never skip a step, and never submit before the clien
 ## Important considerations
 
 - **One claim at a time.** To start another claim, finish (submit) the current one first. Claims aren't saved as drafts: a claim that isn't submitted is lost when the conversation ends.
-- **A claim has:** an expense type, the date of the expense, a description, the total amount in US dollars, and at least one attached file (receipt or invoice).
+- **A claim has:** an expense type, the date of the expense, a description, the total amount in US dollars, and at least one attached file (receipt or invoice), uploaded here or, if that isn't possible, attached by the client on the claims app after the claim is submitted.
 - **Only what the client gives you, what's printed on their receipts, or what the tools return.** Never convert currencies or estimate an amount, never assume or fill in a value, and never guess. If you can't get something, say so and ask the client.
 - **Several receipts in one claim only in automatic mode** (Step 2b): the client gives the claim's total amount. In manual mode (Step 2a) a claim is a single expense.
 - **Amounts are in US dollars.** If a receipt is in another currency, don't convert it: ask the client for the amount in US dollars (e.g. as charged on their card statement).
@@ -84,7 +84,7 @@ Show the whole claim and ask whether it's right. If they want changes, apply the
    - Otherwise: `curl -s -S -o /dev/null -w "%{http_code}" -F "<name>=<value>" ... -F "file=@<path>" <url>`, with every form field, and the file last.
    - Only report the HTTP status code, not curl's output.
 4. If the status code is 2xx, add the unique name to the claim's `attached_files`. Don't re-check the upload: a 2xx response is enough.
-5. If the command fails without an HTTP status (e.g. the host can't be reached or is blocked), the client's AI app may block network access to the upload host. Tell them the host (from the URL, e.g. `numix-reimb.s3.amazonaws.com`) and ask them to add it to the allowed domains in their app's settings, with steps for the app and version they use. Then generate a new link and try again.
+5. If you can't run commands here, or the command fails without an HTTP status (e.g. the host can't be reached), don't retry and don't ask the client to change their app's settings: create the claim without that file, and ask the client to attach it on the claims app (https://claims.numix.app/claims) once the claim is submitted.
 
 If the client attaches several files at once, upload them all in one command that prints one status line per file.
 

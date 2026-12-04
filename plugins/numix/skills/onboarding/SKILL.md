@@ -30,7 +30,7 @@ Follow every step in order. Never skip a step, and never call a tool that saves 
 - **The EIN is entered on the dashboard, never in the chat.** For security, the client types their EIN on the dashboard's company step (https://app.numix.app/dashboard/onboarding?step=company): never ask for it here, and if the client starts typing it, ask them to enter it on the dashboard instead. `get_current_onboarding` shows only its last 4 digits (e.g. `**-***6789`), which is how you see it's saved. The tools don't accept an EIN.
 - **Submitting needs two-factor authentication and the account owner.** Saving progress doesn't, but `submit_onboarding` needs the client's approval with a code from their authenticator app on a Numix page (never in the chat), and only the account owner can submit. Team members can fill everything in and then ask the owner to submit.
 - **Files over 2 MB can't be uploaded from here.** The client attaches them on the dashboard's documents step (https://app.numix.app/dashboard/onboarding?step=documents); they then show up here too.
-- **Uploads may be blocked by the client's app.** Files are uploaded with a bash command to the host in the upload link's `url` (e.g. `numix-onboarding.s3.amazonaws.com`, or `numix-extract.s3.amazonaws.com` for the EIN letter in Step 1). If the command fails without an HTTP status (the host can't be reached or is blocked), the client's AI app may block network access to that host. Tell them the host and ask them to add it to the allowed domains in their app's settings, with steps for the app and version they use. Then generate a new link and try again.
+- **Uploads from the chat only where the app can run commands.** Files are uploaded with a command (`curl`) to the upload link. If you can't run commands here, or the upload fails without an HTTP status (e.g. the host can't be reached), don't retry and don't ask the client to change their app's settings: they attach the file on the dashboard instead (see each step).
 - **Interactive forms with a table fallback.** Where a step asks for several fields, display an interactive form if your client supports it; otherwise show a structured table in the chat and ask for the values.
 - If a tool keeps failing, don't loop: tell the client what went wrong and point them to support at office@numix.co.
 
@@ -69,7 +69,7 @@ Ask whether the client has their IRS EIN confirmation letter (CP 575 or 147C): N
 2. Call `get_extraction_result` with the `execution_id`. While the status is `PENDING` or `RUNNING`, wait a few seconds and call it again, for about a minute at most.
 3. When it `SUCCEEDED` with an `output`, use `business_name`, `entity_type` and `address` in place of the starting values for those fields. Keep the starting value for any field the letter didn't give. The EIN comes back masked (`ein_raw`, last 4 digits only): the client enters it on the dashboard (see 1.4).
 
-If the upload host is blocked, follow "Uploads may be blocked by the client's app" in the important considerations. If the upload isn't possible (the file is over 2 MB, or you can't run the upload command), or the extraction failed or found nothing, read the letter yourself if the client shared it in the chat, except the EIN; otherwise continue with the starting values.
+If the upload isn't possible (the file is over 2 MB, you can't run the upload command, or it fails without an HTTP status), or the extraction failed or found nothing, read the letter yourself if the client shared it in the chat, except the EIN; otherwise continue with the starting values.
 
 Map the entity type as written on the letter:
 
@@ -200,7 +200,7 @@ Use this procedure for every file in this step:
 
 If the client attaches several files, upload them all in one command that prints one status line per file, then attach each uploaded file. Attach at most 10 files of each kind, as on the dashboard.
 
-If the upload host is blocked, follow "Uploads may be blocked by the client's app" in the important considerations. If a file is over 2 MB, or you can't run the upload command, or the upload fails twice, don't retry: ask the client to attach it on the dashboard's documents step (https://app.numix.app/dashboard/onboarding?step=documents). It then shows up here too.
+If a file is over 2 MB, you can't run the upload command, the upload fails without an HTTP status, or it fails twice, don't retry: ask the client to attach it on the dashboard's documents step (https://app.numix.app/dashboard/onboarding?step=documents). It then shows up here too.
 
 To remove an attached file (e.g. the client attached the wrong one), confirm which file by its name and kind, then call `remove_onboarding_file` with its `id` (from `get_current_onboarding` or `attach_onboarding_file`).
 
