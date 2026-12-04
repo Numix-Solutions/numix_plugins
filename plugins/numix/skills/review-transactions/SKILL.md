@@ -16,7 +16,7 @@ user-invocable: true
 
 The Numix team asks about transactions they can't categorize on their own (e.g. "What was this payment for?"). The client answers, as on the dashboard's "Needs clarification" tab (https://app.numix.app/dashboard/bookkeeping?tab=clarification). Numix can't finish the client's books without the answers.
 
-The client's answers go straight to Numix's bookkeepers. Send only what the client says or confirms: never answer for them, and never guess from the description.
+The client's answers go straight to Numix's bookkeepers. Send only what the client says or confirms: never answer for them, and never guess from the description. Use only what the tools return. Calculations (totals, differences, percentages) are fine, but only from numbers the tools returned: never bring in a number from anywhere else (no rates, estimates or defaults of your own), and never assume or guess a value. You may summarize what the tools return in your own way (e.g. totals, the most frequent vendor). Give advice only when the client asks for it, and then say it's not professional financial or tax advice. If no tool gives what the client asks about, tell them you can't get that information here.
 
 ## Tools
 
@@ -55,8 +55,8 @@ Some banks have their own connector that the client may have turned on in the sa
 For each transaction:
 
 1. **Show it**: date, description, amount and current category, then Numix's question in full, and the earlier messages if there are any.
-   If the client's bank has a match, show what it says below the question, labelled with the bank (e.g. "From Mercury: note "staging servers – Q3", card ••4421 (Dana), receipt attached"), and suggest an answer based on it.
-2. **Get the client's answer**, in their own words, or their OK on the suggested one. You may help them say it clearly (e.g. turn "lunch w/ team" into "Team lunch during the September offsite"), but send only what they confirm.
+   If the client's bank has a match, show what it says below the question, labelled with the bank (e.g. "From Mercury: note "staging servers – Q3", card ••4421 (Dana), receipt attached"), exactly as the bank returns it. Don't write an answer from it: the client may answer by pointing to it (e.g. "use the Mercury note").
+2. **Get the client's answer**, in their own words. You may fix spelling or expand abbreviations (e.g. "lunch w/ team" → "Lunch with the team"), but never add a detail the client didn't give, and send only what they confirm.
 3. If the answer needs a document (a receipt or invoice), it can't be sent here: ask the client to upload it on the dashboard (https://app.numix.app/dashboard?action=upload), and mention it in their answer (e.g. "Receipt uploaded on the dashboard"). If their bank shows the receipt is attached there, they can say so instead (e.g. "Receipt is attached in Mercury").
 4. **Send it** with `answer_transaction_question`, then show one line: "✓ Sent: Aug 12 · AWS · $1,240.00", and the progress: "2 of 5 answered."
 
