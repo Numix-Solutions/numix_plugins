@@ -29,7 +29,7 @@ Follow every step in order. Never skip a step, and never submit before the clien
 
 ## Step 0. Welcome
 
-1. Silently call `get_user_info` and `get_company_info`. If the user isn't found, tell the client and end the process.
+1. Start by calling `get_user_info` and `get_company_info`. You don't need to announce each call. If the user isn't found, tell the client and end the process.
 2. Welcome the client, and show who the claim will be submitted for: their name, email and company.
 3. Check `totp_enabled` in the `get_user_info` response. If it's not enabled, tell the client that submitting a claim needs two-factor authentication, which they turn on in the dashboard (https://app.numix.app/dashboard/me?active=security), and end the process: don't collect details or upload files they can't submit.
 
