@@ -150,12 +150,21 @@ Don't continue until the client confirms the wages and contractors are correct.
 
 ## Step 5. Prior qualified research expenses
 
-The calculation compares this year's research expenses with the 3 years before: `tax_year - 1`, `tax_year - 2` and `tax_year - 3`.
+The calculation compares this year's research expenses with the 3 years before: `tax_year - 1`, `tax_year - 2` and `tax_year - 3`. **It needs an amount for each of the 3 years**, whether or not the company claimed the credit in them: a company that never claimed can still have had qualified research expenses.
 
-1. Call `fetch_prior_qre` with `year` = `tax_year`, and show the amounts for those 3 years if there are any. If all 3 are there and the client confirms them, go to Step 6.
-2. Ask whether the company claimed the R&D credit before.
-   - **No**: tell the client the calculation will then use the method for a company without prior research expenses. Ask them to confirm, then go to Step 6.
-   - **Yes**: the amounts are needed for **all 3 years**. Partial prior years aren't supported: if the client can't give all 3, this step is skipped and the simplified method is used. They can provide them in two ways:
+1. Call `fetch_prior_qre` with `year` = `tax_year`, and show the amount for each of the 3 years, or "not provided" for a year it doesn't return. If all 3 are there and the client confirms them, go to Step 6.
+2. For each year that's missing, the client gives one of:
+   - **The amount**: from their Forms 6765 if they claimed the credit that year (5.1), or by hand (5.2).
+   - **$0**: only when the client confirms the company had no qualified research expenses that year (e.g. it didn't exist yet, or did no research). Ask for each year; never enter $0 on your own.
+3. **If the client doesn't know a year's amount**, don't calculate yet: a missing year can lower the estimate. Tell them, in plain words: "I need [year]'s qualified research expenses. Without them I can't calculate an accurate estimate: entering $0 for a year changes the federal method to the 6% one, which can give a lower credit." They can find it (a Form 6765 for that year, their books, or their tax professional) and come back: everything saved so far is kept. If the client explicitly chooses to continue with $0 for that year, save $0 and note "entered as $0, amount not known" for that year in the summary (Step 7).
+
+Which method the amounts lead to, to tell the client before calculating:
+
+| Prior years | Federal (Form 6765) | California (Form 3523) |
+| --- | --- | --- |
+| All 3 above $0 | Higher of the regular credit and the alternative simplified credit (ASC) | Same |
+| Some at $0 | Higher of the regular credit and the 6% ASC | ASC with $0 for those years |
+| All 3 at $0 | Method for a company with no prior research expenses | Same |
 
 ### 5.1 From prior Forms 6765
 
@@ -165,11 +174,11 @@ Form 6765 doesn't always show which tax year it's for: ask the client which year
 
 ### 5.2 By hand
 
-Ask for the qualified research expenses of each of the 3 years, and show them back as a table for confirmation.
+Ask for the qualified research expenses of each missing year, and show all 3 years back as a table for confirmation.
 
 ### 5.3 Save
 
-Call `update_prior_qre` with one entry per year (`year`, `value`). Then call `fetch_prior_qre` and show the result. Don't continue until the client confirms it.
+Call `update_prior_qre` with one entry for each of the 3 years (`year`, `value`), including the $0 years. Then call `fetch_prior_qre` and show the result. Don't continue until all 3 years are there and the client confirms them.
 
 ## Step 6. Gross receipts
 
@@ -195,27 +204,27 @@ Ask the client to upload the returns for those years on the dashboard (https://a
 
 ### 6.2 By hand
 
-Ask for the gross receipts of each of the 4 years. If the company didn't exist yet in a year, ask the client what to enter for it. Show them back as a table for confirmation.
+Ask for the gross receipts of each of the 4 years. All 4 are needed: if the company didn't exist yet in a year, ask the client to confirm $0 for it; never enter it on your own. Show them back as a table for confirmation.
 
 ### 6.3 Save
 
-Call `update_gross_receipts` with one entry per year (`year`, `value`). Then call `fetch_prior_gross_receipts` and show the result. Don't continue until the client confirms it.
+Call `update_gross_receipts` with one entry for each of the 4 years (`year`, `value`). Then call `fetch_prior_gross_receipts` and show the result. Don't continue until all 4 years are there and the client confirms them.
 
 ## Step 7. Calculate the credit
 
 1. Collect the confirmed amounts, fresh:
    - `fetch_total` with `year` = `tax_year`: `total` (supplies), `wages` and `contractors`
-   - `fetch_prior_qre` with `year` = `tax_year`: the 3 years before `tax_year`, if all 3 were provided
+   - `fetch_prior_qre` with `year` = `tax_year`: the 3 years before `tax_year`
    - `fetch_prior_gross_receipts` with `year` = `tax_year`: the 4 years before `tax_year`
-2. Show the client a summary: supplies, qualified wages, qualified contractor payments, prior research expenses by year (or "not claimed before") and gross receipts by year. Ask them to confirm everything. If they want to change something, go back to that step, then return here.
+2. Show the client a summary: supplies, qualified wages, qualified contractor payments, prior research expenses for each of the 3 years and gross receipts for each of the 4 years. Write each $0 year as "$0 (no qualified research expenses, confirmed by you)", or "$0 (entered as $0, amount not known)" when the client chose that in Step 5. Say which method the prior years lead to, from the table in Step 5 (e.g. "2023 is $0, so the federal estimate uses the higher of the regular credit and the 6% ASC"). If a year is missing from what the tools returned, go back to Step 5 or 6: never calculate without it. Ask the client to confirm everything. If they want to change something, go back to that step, then return here.
 3. Call `calculate_credit` with:
    - `year`: `tax_year`
    - `qre`: `total` (supplies), `wages` and `contractors`, exactly as `fetch_total` returned them (the calculation applies the 65% for contractors itself)
-   - `prior_qre`: the 3 years before `tax_year`, keyed by year (e.g. `{"2024": 120000, "2023": 95000, "2022": 80000}`), or `{}` if the client didn't claim the credit before
-   - `gross_receipts`: the 4 years before `tax_year`, keyed by year
+   - `prior_qre`: all 3 years before `tax_year`, keyed by year, exactly as `fetch_prior_qre` returned them, $0 years included (e.g. `{"2024": 120000, "2023": 0, "2022": 80000}`). Never leave a year out and never pass `{}`: the tool rejects it
+   - `gross_receipts`: all 4 years before `tax_year`, keyed by year, as `fetch_prior_gross_receipts` returned them
 
    The tool only uses those years, whatever else you pass.
-4. Show the estimated federal credit (`credit_irs`) and California credit (`credit_california`), and which method each used if the result says so. Present them as estimates, and tell the client: "This is an estimate based on your data, not professional tax advice. Have a qualified tax professional review it before you file."
+4. Show the estimated federal credit (`credit_irs`) and California credit (`credit_california`), and the method each used, as the result's notes give it. If any prior year was entered as $0 without the amount being known, repeat that the estimate may be lower than with the real amount. Present them as estimates, and tell the client: "This is an estimate based on your data, not professional tax advice. Have a qualified tax professional review it before you file."
 
 ## Step 8. Generate the forms
 
