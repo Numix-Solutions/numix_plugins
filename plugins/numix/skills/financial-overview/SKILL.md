@@ -2,10 +2,10 @@
 name: financial-overview
 description: >
   Gives a Numix client a clear picture of their company's current finances
-  from Numix's Financial Health report: cash on hand, net burn or profit,
+  from Numix's Financial Health report: cash on hand, net burn or cash surplus,
   runway, monthly income and expenses, and cash by account, exactly as the
   report gives them. Use this skill whenever the client asks how their
-  company is doing financially, about cash, burn, runway, profit, revenue,
+  company is doing financially, about cash, burn, runway, profit (net income), revenue,
   expenses or how long their money will last, even if they don't say
   "financial overview".
 user-invocable: true
@@ -45,7 +45,8 @@ The rules everything else follows from:
 
 **Signs and special values**, the same as the dashboard:
 
-- `net_burn` **positive** = the company spent more than it earned (burned cash). **Negative** = it earned more than it spent (profit). Say "net burn of $42,000" or "net profit of $8,500" (the amount without its sign), never "net burn of −$8,500".
+- `net_burn` is cash flow, not profit. **Positive** = more cash went out than came in (burn). **Negative** = more came in than went out: a **cash surplus**. Say "net burn of $42,000" or "cash surplus of $8,500" (the amount without its sign), never "net burn of −$8,500", and never call a surplus a profit.
+- **Accounting profit** is `net_income` (the month's net income from the books), with `net_operating_income` for operating income. It can differ from burn (e.g. an expense booked in one month and paid in another). When the client asks about profit or loss, use `net_income`, never `net_burn`.
 - `runway.value_months` **null** = the 3-month average burn is zero or negative: the company isn't burning cash, so runway doesn't apply. Say "Not burning cash: runway doesn't apply", never "0 months".
 
 **Formatting**: amounts in the report's currency with thousands separators and no cents above $1,000 (e.g. "$1,284,310"); months as "Mar 2026"; runway to one decimal ("14.2 months").
@@ -72,7 +73,7 @@ Show the three numbers the dashboard shows. Keep it short: the client asks for m
 > | Runway | **14.9 months** |
 
 - **Cash on hand**: `cash_on_hand.value`.
-- **Net burn or net profit (3-month avg)**: `runway.inputs.avg_net_burn_3m`. Positive: "Net burn (3-month avg)" and the amount. Negative or zero: "Net profit (3-month avg)" and the amount without the sign.
+- **Net burn or cash surplus (3-month avg)**: `runway.inputs.avg_net_burn_3m`. Positive: "Net burn (3-month avg)" and the amount. Negative: "Cash surplus (3-month avg)" and the amount without the sign. Zero: "Net burn (3-month avg): $0".
 - **Runway**: `runway.value_months`, or "Not burning cash: runway doesn't apply".
 - Mention any `report.notes`.
 
@@ -92,8 +93,8 @@ For "show me the months", "how have we been doing", or anything about income and
 > | Sep 2026 | $38,500 | $150,800 | $112,300 | $1,362,010 |
 > | … | | | | |
 
-- Income: `total_income`. Expenses: `total_expenses`. Net burn: `net_burn` (show a negative one as a profit, e.g. "profit $8,500"). Cash: the same month's `cash` from `cash_on_hand.history`, or "–" if that month isn't there.
-- If the client asks about accounting profit, add `net_income` (the month's net income from the books) or `net_operating_income` as their own columns, as given.
+- Income: `total_income`. Expenses: `total_expenses`. Net burn: `net_burn` (show a negative one as a surplus, e.g. "surplus $8,500"). Cash: the same month's `cash` from `cash_on_hand.history`, or "–" if that month isn't there.
+- If the client asks about profit, add `net_income` as its own column, "Net income (books)", as given, and `net_operating_income` ("Operating income") if they ask for it. A negative `net_income` is a loss. Profit comes only from these columns, never from net burn.
 - For one month, or a few, show just those rows.
 
 When the client asks how months compare (e.g. "is burn going up?"), show those months' rows side by side, and the change between them (amount and percentage) calculated from those rows.
@@ -124,7 +125,7 @@ For "how long will our money last?":
 ### 2.4 Where the numbers come from
 
 - **Cash on hand**: the balances of the connected bank accounts on `report.as_of`.
-- **Net burn**: expenses minus income for the month, as the report computes it. Positive is burn, negative is profit.
+- **Net burn**: cash out minus cash in for the month, as the report computes it. Positive is burn, negative is a cash surplus. It's cash flow, not accounting profit: that's `net_income`, from the books.
 - **Runway**: cash on hand divided by the average net burn of the last 3 months.
 - Which connections the data comes from: `list_integrations`. For anything else about how the report is built, say you can't get that information here and suggest the client ask their Numix team.
 
