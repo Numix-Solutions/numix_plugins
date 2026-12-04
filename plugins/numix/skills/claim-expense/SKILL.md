@@ -80,17 +80,30 @@ Show the whole claim and ask whether it's right. If they want changes, apply the
 1. **Give the file a unique name**: the upload is stored under its file name, so two files with the same name (e.g. two `receipt.pdf`) would overwrite each other. Use today's date, 6 random letters or digits and the original name, e.g. `20261114-k3f9q2-receipt.pdf`. Keep the original extension. Supported: PDF, JPEG, PNG, HEIC, GIF, WEBP.
 2. Call `generate_reimbursement_link` with the unique name. It returns a presigned POST URL and its form fields.
 3. Upload the file in one bash command that checks the size and uploads:
-   - If the file is over 2 MB, don't upload it: ask the client to attach it on the claims app (https://claims.numix.app/claims) once the claim is submitted.
+   - If the file is over 2 MB, don't upload it: it goes on the **To attach later** list (step 4).
    - Otherwise: `curl -s -S -o /dev/null -w "%{http_code}" -F "<name>=<value>" ... -F "file=@<path>" <url>`, with every form field, and the file last.
    - Only report the HTTP status code, not curl's output.
-4. If the status code is 2xx, add the unique name to the claim's `attached_files`. Don't re-check the upload: a 2xx response is enough.
-5. If you can't run commands here, or the command fails without an HTTP status (e.g. the host can't be reached), don't retry and don't ask the client to change their app's settings: create the claim without that file, and ask the client to attach it on the claims app (https://claims.numix.app/claims) once the claim is submitted.
+4. Record the result for that file, by the HTTP status code:
 
-If the client attaches several files at once, upload them all in one command that prints one status line per file.
+| Result | What to do | The file is |
+| --- | --- | --- |
+| 2xx | Add the unique name to the claim's `attached_files`. Don't re-check the upload: a 2xx response is enough | **Uploaded** |
+| 4xx or 5xx | Try once more: call `generate_reimbursement_link` again (a link is only valid for a few minutes) and upload again. If that also isn't 2xx, don't try again | **Uploaded** if the retry gets 2xx; otherwise **To attach later** ("upload failed, HTTP <code>") |
+| No HTTP status (e.g. the host can't be reached), or you can't run commands here | Don't retry, and don't ask the client to change their app's settings | **To attach later** ("couldn't upload from this chat") |
+| Over 2 MB (step 3) | Not uploaded | **To attach later** ("over 2 MB") |
+
+Keep this list for the whole claim: every file the client gave, with its original name and its result. Only **Uploaded** files go in `attached_files`. Tell the client right away when a file ends up **To attach later**, and why.
+
+If the client attaches several files at once, upload them all in one command that prints one status line per file, then record each file's result as above.
 
 ## Step 3. Review and confirm
 
-Show the client the whole claim: expense type, date, amount, description and the attached files (by their original names). Ask them to confirm it. If they want changes, let them change any field or attach other files, then show the claim again. Don't submit until they explicitly confirm.
+Show the client the whole claim: expense type, date, amount and description, then the files in two lists, by their original names:
+
+> **Uploaded** (sent with the claim): `hotel.pdf`, `taxi.jpg`
+> **To attach later** on the claims app (https://claims.numix.app/claims), once the claim is submitted: `dinner.heic` (over 2 MB), `flight.pdf` (upload failed, HTTP 403)
+
+Leave out a list that's empty. If no file was uploaded, say so plainly: the claim will be submitted without a receipt, and the client has to attach one on the claims app. The client can also try again now: for a failed file, generate a new link and upload it again (Step "Uploading a file"). Ask them to confirm the claim. If they want changes, let them change any field or attach other files, then show the claim again. Don't submit until they explicitly confirm.
 
 ## Step 4. Submit
 
@@ -98,7 +111,7 @@ Show the client the whole claim: expense type, date, amount, description and the
    - `expense_type`, `expense_date`, `description`, `total_amount`
    - `attached_files`: the unique names of all uploaded files
 2. If it returns `status: "approval_required"` and an `approval_url` instead of saving anything, show the client the link, ask them to open it and enter the code from their authenticator app on that Numix page, and wait until they say it's done. Then call the tool again with the same input. Approval lasts 15 minutes; if a later call asks again, repeat this. Never ask for the code in the chat.
-3. Tell the client the claim was submitted. If some files were over 2 MB, remind them to attach those on the claims app (https://claims.numix.app/claims).
+3. Tell the client the claim was submitted. If the **To attach later** list isn't empty, list every file on it, whatever the reason, and ask them to attach those on the claims app (https://claims.numix.app/claims).
 4. Call `list_user_expense_claims` and show the client their claims, with the status of each.
 
 If the client wants to submit another expense, start again from Step 1 with a new claim: don't carry anything over from the claim just submitted.
