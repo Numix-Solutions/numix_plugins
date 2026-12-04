@@ -26,7 +26,7 @@ Follow every step in order. Never skip a step. Never call `calculate_credit`, ge
 - **R&D-qualified expenses.** The client's own review decides: an expense the client marked "R&D Qualified Expense" (`user_defined_r_d`) counts, and one they marked anything else doesn't. An expense the client hasn't reviewed yet (empty `user_defined_r_d`) counts by Numix's automatic classification (`r_d_eligible`) until they review it. The supplies total from `fetch_total` follows this rule, as the dashboard does. Never present the automatic classification as the client's decision: ask them to review those expenses (Step 3).
 - **Never estimate an amount.** Every amount comes from the client, their documents, or Numix data they confirmed. If something is missing, ask for it. The only estimate allowed is an R&D percentage for an employee or contractor (Step 4), and only once the client confirms it.
 - **The result is an estimate, not professional tax advice.** Present the credit as an estimate, and the forms as drafts for review: nothing is filed. Whenever you show a credit amount or a form, say so in plain words: "This is an estimate based on your data, not professional tax advice. Have a qualified tax professional review it before you file."
-- **Never show a full EIN in the chat**: only its last 4 digits (e.g. `**-***6789`).
+- **The EIN is never handled in the chat.** `get_company_info` shows only its last 4 digits (e.g. `**-***6789`). For security, the client enters or changes the EIN on the dashboard (https://app.numix.app/dashboard/settings/company): never ask for it here. The forms and the submission get it from Numix directly.
 - **Interactive forms with a table fallback.** Where a step collects several values, display an interactive form if your client supports it; otherwise show a structured table in the chat and ask for the values.
 - **Flag unusual values**: $0, or a value very different from other years. Ask the client to confirm it.
 - If a tool keeps failing, don't loop: tell the client which step failed, and point them to support at office@numix.co.
@@ -61,7 +61,8 @@ Check `totp_enabled` in the `get_user_info` response.
 
 1. Show the company details from `get_company_info`: legal company name, DBA, EIN (last 4 digits only), entity type and address. Ask the client whether they're correct.
 2. If something is wrong:
-   - **Legal name, DBA, EIN or address**: ask for the correct values, confirm them with the client, then call `update_company_info` with only the fields that change. Call `get_company_info` again and show the result.
+   - **Legal name, DBA or address**: ask for the correct values, confirm them with the client, then call `update_company_info` with only the fields that change. Call `get_company_info` again and show the result.
+   - **EIN**: for security, it's changed on the dashboard, not here: https://app.numix.app/dashboard/settings/company. Ask the client to tell you when it's done, then call `get_company_info` again and show its last 4 digits.
    - **Entity type**: it can't be changed here: ask the client to contact office@numix.co.
    - If they have their EIN confirmation letter, they can also upload it on the dashboard (https://app.numix.app/dashboard?action=upload). After 15 to 20 seconds, call `get_company_info` again and check with the client whether the details were updated. If not after several tries, collect the corrections in the chat instead.
 
@@ -79,12 +80,12 @@ Numix reads the company's transactions from its bank statements to find R&D-elig
    Statements from these banks are read automatically: Mercury, Chase, Brex, Silicon Valley Bank, Capital One, Bank of America, U.S. Bank, Ramp and American Express. For another bank, ask the client to contact office@numix.co.
 
    After the upload, wait 15 to 20 seconds and call `fetch_bank_statements` again. Don't continue until the client confirms all their statements are there.
-3. Call `fetch_expenses` with `year` = `tax_year`, and show the client:
-   - the number of transactions, and how many the client marked "R&D Qualified Expense"
-   - how many they haven't reviewed yet (empty `user_defined_r_d`), and that those count by Numix's automatic classification until they review them
+3. Show the client where the review stands, without loading the expenses themselves: for each month of `tax_year`, call `fetch_expenses` with `year` = `tax_year`, the `month`, `reviewed: false` and `limit: 1`, and use only its counts (`all_count` expenses, `reviewed_count` reviewed). Show:
+   - the number of expenses and how many are reviewed, for the year and by month
+   - that expenses not reviewed yet count by Numix's automatic classification until the client reviews them
    - the supplies total from `fetch_total` (its `total` value, shown as "Supplies"), and the refunds taken off it (`refunds`) if there are any
-   - the R&D-qualified transactions, if they want to see them
-4. Tell the client they can review and correct each transaction at https://app.numix.app/dashboard/tax/credits. If they do, call `fetch_expenses` and `fetch_total` again afterwards.
+   Never add up expenses for the supplies total or the credit: `fetch_total` and `calculate_credit` give them.
+4. If expenses are still to review, offer to review them now with the rnd-review skill (a month at a time), or on the dashboard at https://app.numix.app/dashboard/tax/credits. Afterwards, call `fetch_total` again.
 
 Don't continue until the client confirms the expenses are correct.
 
@@ -226,13 +227,13 @@ Call `update_gross_receipts` with one entry per year (`year`, `value`). Then cal
 
 1. Ask whether the client wants the pre-filled forms: Form 6765 (federal) and, if the company files in California, Form 3523.
 2. Ask whether the company makes the section 280C election (a reduced credit, so the company doesn't have to reduce its deduction for research expenses). If they don't know, it's "no", and their accountant can change it before filing.
-3. Call `generate_form_6765` and `generate_form_3523` with the same `year`, `qre`, `prior_qre` and `gross_receipts` as `calculate_credit`, plus `company_name` (the legal company name), `ein` (from `get_company_info`; never show it in the chat) and `election_280c`.
+3. Call `generate_form_6765` and `generate_form_3523` with the same `year`, `qre`, `prior_qre` and `gross_receipts` as `calculate_credit`, plus `company_name` (the legal company name) and `election_280c`. The EIN is filled in from Numix: don't pass it.
 4. Share the links. Tell the client the forms are drafts for review, nothing has been filed, and they are not professional tax advice: a qualified tax professional should review them before filing.
 
 ## Step 9. Submit to Numix
 
 1. Ask the client whether they want to submit their R&D credit to the Numix team now. The team reviews the amounts and the forms, and contacts them if anything else is needed. Ask whether they have any comments for the team.
-2. When they confirm, call `submit_rd_credit` with the same `year`, `qre`, `prior_qre` and `gross_receipts` as `calculate_credit`, `company_name`, `ein`, and their `comments`.
+2. When they confirm, call `submit_rd_credit` with the same `year`, `qre`, `prior_qre` and `gross_receipts` as `calculate_credit`, `company_name`, and their `comments`.
 3. Tell the client it was submitted, and that the Numix team will be in touch. Their data stays saved on Numix, so they can come back to it any time.
 
 If the client doesn't want to submit yet, tell them their data is saved, and they can submit later, here or from the R&D credit summary on the dashboard (https://app.numix.app/dashboard/tax/credits).

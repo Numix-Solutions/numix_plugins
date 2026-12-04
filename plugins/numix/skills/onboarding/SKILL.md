@@ -27,7 +27,7 @@ Follow every step in order. Never skip a step, and never call a tool that saves 
 - **Progress is saved as a draft.** `update_onboarding` and `attach_onboarding_file` save the client's progress; nothing is sent to Numix until Step 4 (`submit_onboarding`). The client can stop at any time and continue later, here or on the dashboard: both use the same draft.
 - **One place at a time.** The dashboard auto-saves too. If the client has the onboarding open on the dashboard while you work here, the next save on either side can overwrite the other. Ask them to close the dashboard's onboarding page while you continue here.
 - **Only save what the client told you.** Never invent, guess or "fill in" a value, and never save a field the client didn't give or confirm. Empty fields are normal in a draft.
-- **The EIN is masked.** `get_current_onboarding` only shows the last 4 digits (e.g. `**-***6789`). Never send the masked value back, never guess the full number, and never show a full EIN in the chat. Only send `ein` when the client typed the full 9 digits, or confirmed the EIN on file or on their EIN letter (Step 1).
+- **The EIN is entered on the dashboard, never in the chat.** For security, the client types their EIN on the dashboard's company step (https://app.numix.app/dashboard/onboarding?step=company): never ask for it here, and if the client starts typing it, ask them to enter it on the dashboard instead. `get_current_onboarding` shows only its last 4 digits (e.g. `**-***6789`), which is how you see it's saved. The tools don't accept an EIN.
 - **Submitting needs two-factor authentication and the account owner.** Saving progress doesn't, but `submit_onboarding` needs the client's approval with a code from their authenticator app on a Numix page (never in the chat), and only the account owner can submit. Team members can fill everything in and then ask the owner to submit.
 - **Files over 2 MB can't be uploaded from here.** The client attaches them on the dashboard's documents step (https://app.numix.app/dashboard/onboarding?step=documents); they then show up here too.
 - **Uploads may be blocked by the client's app.** Files are uploaded with a bash command to the host in the upload link's `url` (e.g. `numix-onboarding.s3.amazonaws.com`, or `numix-extract.s3.amazonaws.com` for the EIN letter in Step 1). If the command fails without an HTTP status (the host can't be reached or is blocked), the client's AI app may block network access to that host. Tell them the host and ask them to add it to the allowed domains in their app's settings, with steps for the app and version they use. Then generate a new link and try again.
@@ -55,12 +55,11 @@ Collect the company's legal details, the main contact and the business address. 
 
 - **Company**: if `get_current_onboarding` returned a `company` section, start from it: that's what the client saved before. Otherwise start from `get_company_info`, as the dashboard does:
   - `legal_company_name` and `entity_type` as on file
-  - `ein`: the EIN on file, unless it's empty or `n/a`
   - `country`: "United States"
   - `address` on file is one line: split it into `street`, `suite`, `city`, `state` and `zip` where you can, and let the client confirm
 - **Main contact**: if the onboarding has a `contact` section, start from it. Otherwise use the name and email from `get_user_info`.
 
-Never show a full EIN in the chat: show only the last 4 digits (e.g. `**-***6789`), whichever source it came from.
+The EIN only ever shows its last 4 digits (e.g. `**-***6789`), whichever source it came from. Never ask for the rest: the client enters it on the dashboard (1.4).
 
 ### 1.2 Offer the EIN letter
 
@@ -68,9 +67,9 @@ Ask whether the client has their IRS EIN confirmation letter (CP 575 or 147C): N
 
 1. Call `generate_extraction_upload_link` with the file name, and upload the file as the tool describes (the file must be 2 MB or less).
 2. Call `get_extraction_result` with the `execution_id`. While the status is `PENDING` or `RUNNING`, wait a few seconds and call it again, for about a minute at most.
-3. When it `SUCCEEDED` with an `output`, use `business_name`, `ein_raw`, `entity_type` and `address` in place of the starting values for those fields. Keep the starting value for any field the letter didn't give.
+3. When it `SUCCEEDED` with an `output`, use `business_name`, `entity_type` and `address` in place of the starting values for those fields. Keep the starting value for any field the letter didn't give. The EIN comes back masked (`ein_raw`, last 4 digits only): the client enters it on the dashboard (see 1.4).
 
-If the upload host is blocked, follow "Uploads may be blocked by the client's app" in the important considerations. If the upload isn't possible (the file is over 2 MB, or you can't run the upload command), or the extraction failed or found nothing, read the letter yourself if the client shared it in the chat; otherwise continue with the starting values.
+If the upload host is blocked, follow "Uploads may be blocked by the client's app" in the important considerations. If the upload isn't possible (the file is over 2 MB, or you can't run the upload command), or the extraction failed or found nothing, read the letter yourself if the client shared it in the chat, except the EIN; otherwise continue with the starting values.
 
 Map the entity type as written on the letter:
 
@@ -96,7 +95,7 @@ Display an interactive form, or a table in the chat, with three sections. Mark t
 | --- | --- | --- |
 | Legal company name* | `company.legal_company_name` | As registered |
 | Business structure* | `company.entity_type` | One of: C-Corp (`c_corp`), S-Corp (`s_corp`), LLC (`llc`), Partnership (`partnership`), Sole Proprietorship (`sole_proprietorship`) |
-| EIN (tax ID)* | `company.ein` | Exactly 9 digits, written `XX-XXXXXXX`. If the client doesn't have it yet, set `company.ein_later` to true instead |
+| EIN (tax ID)* | Entered on the dashboard | Never asked here. Show the last 4 digits if it's saved; otherwise say they'll enter it on the dashboard in 1.4. If the client doesn't have it yet, set `company.ein_later` to true instead |
 
 **Main contact**
 
@@ -122,10 +121,9 @@ Let the client correct anything, then read the final values back and get their c
 
 ### 1.4 Save
 
-1. Call `update_onboarding` with the confirmed `company` and `contact` values. Include the values taken from the agreement or the letter once the client has confirmed them: they aren't in the draft yet.
-   - Send `ein` only if the client confirmed or typed a full 9-digit EIN. If the onboarding already had a masked EIN and the client didn't change it, leave `ein` out: the saved one is kept.
-   - If the client chose to add the EIN later, send `ein_later: true` and no `ein`.
-2. Check that every required field (*) is filled, and the EIN is either 9 digits or `ein_later` is true:
+1. Call `update_onboarding` with the confirmed `company` and `contact` values. Include the values taken from the agreement or the letter once the client has confirmed them: they aren't in the draft yet. If the client chose to add the EIN later, send `ein_later: true`.
+2. **The EIN, on the dashboard.** If `get_current_onboarding` shows no EIN and `ein_later` isn't true, tell the client: "For security, please enter your EIN on the dashboard, not here: https://app.numix.app/dashboard/onboarding?step=company. Everything else you've given me is already saved there. Tell me when it's done, and close that page afterwards." Wait for them, then call `get_current_onboarding` again and check that the EIN shows its last 4 digits. To change a saved EIN, it's the same page.
+3. Check that every required field (*) is filled, and the EIN is either saved (its last 4 digits show) or `ein_later` is true:
    - **All filled**: call `update_onboarding` with `complete_steps: ["company"]`, tell the client the step is done, and go to Step 2.
    - **Something is missing**: list what's missing. The progress is saved, so the client can find the missing details and continue later. Don't mark the step done and don't go to Step 2 until it's complete: the onboarding can't be submitted without the company step.
 

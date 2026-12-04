@@ -62,7 +62,7 @@
               "description": "Review R&D expenses in groups of similar expenses",
               "prompt": "Help me review my 2025 expenses for the R&D tax credit.",
               "tools_triggered": "get_user_info, fetch_expenses, fetch_similar_expenses",
-              "expected_behavior": "Load the 2025 expenses, summarise how many are confirmed and how many are left to review with their amounts, list the biggest groups of similar expenses (e.g. one vendor) with Numix's suggested status, then show the first group and ask which R&D status applies. No status is saved without the user's choice and the user's approval on the Numix page."
+              "expected_behavior": "Show how many 2025 expenses are reviewed and how many are left, month by month, without loading a whole year of expenses; then load one month's expenses to review, list its biggest groups of similar expenses (e.g. one vendor) with Numix's suggested status, show the first group and ask which R&D status applies. No status is saved without the user's choice and the user's approval on the Numix page."
             },
             {
               "description": "Estimate the R&D tax credit",
