@@ -156,15 +156,17 @@ The calculation compares this year's research expenses with the 3 years before: 
 2. For each year that's missing, the client gives one of:
    - **The amount**: from their Forms 6765 if they claimed the credit that year (5.1), or by hand (5.2).
    - **$0**: only when the client confirms the company had no qualified research expenses that year (e.g. it didn't exist yet, or did no research). Ask for each year; never enter $0 on your own.
-3. **If the client doesn't know a year's amount**, don't calculate yet: a missing year can lower the estimate. Tell them, in plain words: "I need [year]'s qualified research expenses. Without them I can't calculate an accurate estimate: entering $0 for a year changes the federal method to the 6% one, which can give a lower credit." They can find it (a Form 6765 for that year, their books, or their tax professional) and come back: everything saved so far is kept. If the client explicitly chooses to continue with $0 for that year, save $0 and note "entered as $0, amount not known" for that year in the summary (Step 7).
+3. **If the client doesn't know a year's amount**, don't calculate yet: a missing year can lower the estimate. Tell them, in plain words: "I need [year]'s qualified research expenses. Without them I can't calculate an accurate estimate: entering $0 for a year changes the federal method to the 6% one, which can give a lower credit." They can find it (a Form 6765 for that year, their books, or their tax professional) and come back: everything saved so far is kept.
+   - **Never save anything for an unknown year**: not $0, not an estimate. Numix stores only the year and the amount, so a saved $0 would later read as a confirmed one and end up on a form.
+   - If the client explicitly asks for an estimate anyway, you may give a **provisional estimate** (Step 7.5): that year is counted as $0 for that one calculation, and nothing is saved. Forms and submission (Steps 8 and 9) stay closed until the year's real amount, or a $0 the client confirms, is saved.
 
 Which method the amounts lead to, to tell the client before calculating:
 
 | Prior years | Federal (Form 6765) | California (Form 3523) |
 | --- | --- | --- |
 | All 3 above $0 | Higher of the regular credit and the alternative simplified credit (ASC) | Same |
-| Some at $0 | Higher of the regular credit and the 6% ASC | ASC with $0 for those years |
-| All 3 at $0 | Method for a company with no prior research expenses | Same |
+| Some at $0 | Higher of the regular credit and the flat 6% ASC | Higher of the regular credit and the ASC, with $0 for those years in its base |
+| All 3 at $0 | Higher of the regular credit and the flat 6% ASC | Higher of the regular credit and the flat 1.3% ASC |
 
 ### 5.1 From prior Forms 6765
 
@@ -178,7 +180,7 @@ Ask for the qualified research expenses of each missing year, and show all 3 yea
 
 ### 5.3 Save
 
-Call `update_prior_qre` with one entry for each of the 3 years (`year`, `value`), including the $0 years. Then call `fetch_prior_qre` and show the result. Don't continue until all 3 years are there and the client confirms them.
+Call `update_prior_qre` with one entry for each of the 3 years (`year`, `value`), including the $0 years. Leave out any year whose amount isn't known. Then call `fetch_prior_qre` and show the result. Don't continue until all 3 years are there and the client confirms them, unless the client asked for a provisional estimate (Step 7.5).
 
 ## Step 6. Gross receipts
 
@@ -216,27 +218,28 @@ Call `update_gross_receipts` with one entry for each of the 4 years (`year`, `va
    - `fetch_total` with `year` = `tax_year`: `total` (supplies), `wages` and `contractors`
    - `fetch_prior_qre` with `year` = `tax_year`: the 3 years before `tax_year`
    - `fetch_prior_gross_receipts` with `year` = `tax_year`: the 4 years before `tax_year`
-2. Show the client a summary: supplies, qualified wages, qualified contractor payments, prior research expenses for each of the 3 years and gross receipts for each of the 4 years. Write each $0 year as "$0 (no qualified research expenses, confirmed by you)", or "$0 (entered as $0, amount not known)" when the client chose that in Step 5. Say which method the prior years lead to, from the table in Step 5 (e.g. "2023 is $0, so the federal estimate uses the higher of the regular credit and the 6% ASC"). If a year is missing from what the tools returned, go back to Step 5 or 6: never calculate without it. Ask the client to confirm everything. If they want to change something, go back to that step, then return here.
+2. Show the client a summary: supplies, qualified wages, qualified contractor payments, prior research expenses for each of the 3 years and gross receipts for each of the 4 years. Write each saved $0 year as "$0 (no qualified research expenses, confirmed by you)". Say which method the prior years lead to, from the table in Step 5 (e.g. "2023 is $0, so the federal estimate uses the higher of the regular credit and the flat 6% ASC"). If a year is missing from what the tools returned, go back to Step 5 or 6: never calculate without it, except as a provisional estimate the client asks for (5 below). Ask the client to confirm everything. If they want to change something, go back to that step, then return here.
 3. Call `calculate_credit` with:
    - `year`: `tax_year`
    - `qre`: `total` (supplies), `wages` and `contractors`, exactly as `fetch_total` returned them (the calculation applies the 65% for contractors itself)
-   - `prior_qre`: all 3 years before `tax_year`, keyed by year, exactly as `fetch_prior_qre` returned them, $0 years included (e.g. `{"2024": 120000, "2023": 0, "2022": 80000}`). Never leave a year out and never pass `{}`: the tool rejects it
+   - `prior_qre`: all 3 years before `tax_year`, keyed by year, exactly as `fetch_prior_qre` returned them, saved $0 years included (e.g. `{"2024": 120000, "2023": 0, "2022": 80000}`). Never leave a year out and never pass `{}`: the tool rejects it
    - `gross_receipts`: all 4 years before `tax_year`, keyed by year, as `fetch_prior_gross_receipts` returned them
 
    The tool only uses those years, whatever else you pass.
-4. Show the estimated federal credit (`credit_irs`) and California credit (`credit_california`), and the method each used, as the result's notes give it. If any prior year was entered as $0 without the amount being known, repeat that the estimate may be lower than with the real amount. Present them as estimates, and tell the client: "This is an estimate based on your data, not professional tax advice. Have a qualified tax professional review it before you file."
+4. Show the estimated federal credit (`credit_irs`) and California credit (`credit_california`), and the method each used, as the result's notes give it. Present them as estimates, and tell the client: "This is an estimate based on your data, not professional tax advice. Have a qualified tax professional review it before you file."
+5. **Provisional estimate** (only if the client asked for one while a prior year is unknown, Step 5): call `calculate_credit` as above with 0 for each unknown year, without saving anything. Present the result as provisional: "Provisional estimate: [year]'s research expenses aren't known, so they were counted as $0, which can lower the credit. Nothing was saved. To generate the forms or submit, save [year]'s real amount first." Don't offer Steps 8 or 9 after a provisional estimate.
 
 ## Step 8. Generate the forms
 
 1. Ask whether the client wants the pre-filled forms: Form 6765 (federal) and, if the company files in California, Form 3523.
 2. Ask whether the company makes the section 280C election (a reduced credit, so the company doesn't have to reduce its deduction for research expenses). Don't answer it for them: if they don't know, ask them to check with their tax professional, and generate the forms once they have the answer.
-3. Call `generate_form_6765` and `generate_form_3523` with the same `year`, `qre`, `prior_qre` and `gross_receipts` as `calculate_credit`, plus `company_name` (the legal company name) and `election_280c`. The EIN is filled in from Numix: don't pass it.
+3. Only after a full calculation (Step 7.4), never a provisional one. Call `generate_form_6765` and `generate_form_3523` with the same `year` and `qre` as `calculate_credit`, and `prior_qre` and `gross_receipts` exactly as `fetch_prior_qre` and `fetch_prior_gross_receipts` return them (the tools reject amounts that aren't saved), plus `company_name` (the legal company name) and `election_280c`. The EIN is filled in from Numix: don't pass it.
 4. Share the links. Tell the client the forms are drafts for review, nothing has been filed, and they are not professional tax advice: a qualified tax professional should review them before filing.
 
 ## Step 9. Submit to Numix
 
 1. Ask the client whether they want to submit their R&D credit to the Numix team now. The team reviews the amounts and the forms, and contacts them if anything else is needed. Ask whether they have any comments for the team.
-2. When they confirm, call `submit_rd_credit` with the same `year`, `qre`, `prior_qre` and `gross_receipts` as `calculate_credit`, `company_name`, and their `comments`.
+2. Only after a full calculation (Step 7.4), never a provisional one. When they confirm, call `submit_rd_credit` with the same `year` and `qre` as `calculate_credit`, `prior_qre` and `gross_receipts` exactly as saved (as in Step 8), `company_name`, and their `comments`.
 3. Tell the client it was submitted, and that the Numix team will be in touch. Their data stays saved on Numix, so they can come back to it any time.
 
 If the client doesn't want to submit yet, tell them their data is saved, and they can submit later, here or from the R&D credit summary on the dashboard (https://app.numix.app/dashboard/tax/credits).
