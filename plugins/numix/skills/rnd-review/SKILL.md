@@ -54,7 +54,7 @@ The same four as on the dashboard. Show them with their meaning when you ask:
 A status is changed by a comment, as the dashboard does:
 
 1. The reviewer's comment, in exactly this form: `Set R&D status to 'Not Eligible'`
-2. A few seconds later, a confirmation from Numix (`office@numix.com`): `The status has been changed to Not Eligible`
+2. A few seconds later, a confirmation from Numix (`office@numix.co`): `The status has been changed to Not Eligible`
 
 Numix acts on the exact text of the first comment. `add_comment` rejects any other wording, so always use the exact form, with the status copied from the table above.
 
