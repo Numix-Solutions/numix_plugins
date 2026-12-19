@@ -34,7 +34,7 @@ The rules everything else follows from:
 | `report.currency` | Currency of every amount, e.g. USD |
 | `report.period` | `start`, `end` and `months`: the months the history covers |
 | `report.metrics.cash_on_hand.value` | Cash on hand now, all accounts together |
-| `report.metrics.cash_on_hand.inputs.accounts` | Per account: `name`, `account_number` (masked, e.g. "****1234"), `balance`, `currency` |
+| `report.metrics.cash_on_hand.inputs.accounts` | Per account: `name`, `balance`, `currency` |
 | `report.metrics.cash_on_hand.history` | Per month (`YYYY-MM`, oldest first): `cash` at the end of the month |
 | `report.metrics.net_burn.value` | Net burn of the latest month (`net_burn.month`) |
 | `report.metrics.net_burn.history` | Per month: `total_income`, `total_expenses`, `net_operating_income`, `net_income`, `net_burn` |
@@ -105,13 +105,13 @@ For "where is our cash?" or "which accounts?". From `cash_on_hand.inputs.account
 
 > | Account | Balance |
 > |---|---|
-> | Mercury Checking ****9012 | $1,102,400 |
-> | Mercury Savings ****7654 | $181,910 |
+> | Mercury Checking | $1,102,400 |
+> | Mercury Savings | $181,910 |
 >
 > Cash on hand: **$1,284,310**
 
 - The total is `cash_on_hand.value`, as given: don't add up the accounts.
-- Account numbers are already masked: show them exactly as given, never ask for or guess the rest.
+- Accounts are named by `name` only: the report has no account numbers. Never ask the client for one.
 - If an account's `currency` differs from `report.currency`, show its own currency.
 
 ### 2.3 Runway
