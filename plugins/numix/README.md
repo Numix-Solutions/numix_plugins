@@ -42,7 +42,7 @@ The plugin includes six guided workflows. Ask for them in your own words, or run
 ## Security
 
 - You sign in with your Numix account (OAuth). The assistant only sees your own organization's data.
-- Actions that change your data, such as submitting an expense claim or your onboarding, need your approval: the assistant gives you a Numix link where you enter the code from your authenticator app. You never type the code in the chat. Turn on two-factor authentication in the Numix dashboard first: [Settings › Security](https://app.numix.app/dashboard/me?active=security).
+- Actions that change your data, such as submitting an expense claim or your onboarding, need your approval: the assistant gives you a link, and you approve on the Numix page, never in the chat. Turn on two-factor authentication in the Numix dashboard first: [Settings › Security](https://app.numix.app/dashboard/me?active=security).
 - Saving your onboarding progress doesn't need a code: nothing is sent to Numix until you submit it.
 - Your EIN never goes through the assistant: you enter or change it on the dashboard, and the assistant only sees its last 4 digits.
 

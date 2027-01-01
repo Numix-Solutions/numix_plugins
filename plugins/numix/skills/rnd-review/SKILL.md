@@ -63,7 +63,7 @@ Numix acts on the exact text of the first comment. `add_comment` rejects any oth
 1. Call `get_user_info` before anything else.
 2. Saving decisions needs two-factor authentication. If `totp_enabled` is false, tell the client they can look through everything here, but to save they need to turn on two-factor authentication first (https://app.numix.app/dashboard/me?active=security), or use the dashboard instead.
 3. Ask for the tax year. Don't pick one for the client.
-4. Saves need the client's approval: the first `add_comment` in a conversation returns `status: "approval_required"` and an `approval_url` instead of saving anything: show the client the link, ask them to open it and enter the code from their authenticator app on that Numix page, and wait until they say it's done. Then call the tool again with the same input. Approval lasts 15 minutes; if a later call asks again, repeat this. Never ask for the code in the chat.
+4. Saves need the client's approval: the first `add_comment` in a conversation returns `status: "approval_required"` and an `approval_url` instead of saving anything: show the client the link, ask them to open it and approve on the Numix page, and wait until they say it's done. Then call the tool again with the same input. Approval lasts 15 minutes; if a later call asks again, repeat this. Never ask for a code, password or token in the chat.
 
 ## Step 1. Where the year stands
 
